@@ -81,9 +81,12 @@ function refTime() {
 }
 
 // ---------- Loading data ----------
+/** Strict shape check: every departure must be a number (time) plus a string (destination). Anything else is rejected and not displayed. */
 function validData(d) {
-  return d && d.version === 1 && Array.isArray(d.corridors) &&
-    d.corridors.every((c) => c && typeof c.id === 'string' && Array.isArray(c.departures));
+  return !!d && d.version === 1 && typeof d.generatedAt === 'string' && Array.isArray(d.corridors) &&
+    d.corridors.every((c) => c && typeof c.id === 'string' && typeof c.title === 'string' && typeof c.line === 'string' &&
+      Array.isArray(c.departures) &&
+      c.departures.every((x) => x && Number.isFinite(x.t) && typeof x.d === 'string'));
 }
 
 function readCache() {
@@ -244,7 +247,7 @@ function renderColumn(id, ref, forceScroll) {
       lastDay = p.dateKey;
     }
     const kind = i === nextIdx ? 'next' : rowClass(tMs, ref);
-    html += `<div class="row ${kind}" data-t="${x.t}">
+    html += `<div class="row ${kind}" data-t="${Number(x.t)}">
       <span class="time">${hm(tMs)}</span>
       <span class="chip">${escapeHtml(cor.line)}</span>
       <span class="info"><span class="rel">${relLabel(kind, tMs, ref)}</span><span class="dest">${escapeHtml(x.d)}</span></span>
@@ -322,7 +325,10 @@ function openDetails() {
     add('קובץ GTFS (Last-Modified)', d.source.lastModified, true);
     add('כיסוי לוח הזמנים', `${d.source.coverage.from} – ${d.source.coverage.to}`, true);
     html += `<dl>${rows.join('')}</dl>`;
-    html += `<p>מקור: <a href="${escapeHtml(d.source.url)}" target="_blank" rel="noopener">${escapeHtml(d.source.name)}</a>. השעות הן לוח הזמנים המתוכנן הרשמי, לא זמן אמת.</p>`;
+    // A link only to an https address, so a damaged data file can't inject a javascript: link
+    const srcUrl = /^https:\/\//.test(d.source.url) ? d.source.url : null;
+    const srcName = escapeHtml(d.source.name);
+    html += `<p>מקור: ${srcUrl ? `<a href="${escapeHtml(srcUrl)}" target="_blank" rel="noopener noreferrer">${srcName}</a>` : srcName}. השעות הן לוח הזמנים המתוכנן הרשמי, לא זמן אמת.</p>`;
     const today = parts(Date.now()).dateKey;
     for (const c of d.corridors) {
       const todayCount = c.departures.filter((x) => parts(x.t * 1000).dateKey === today).length;

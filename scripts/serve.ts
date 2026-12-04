@@ -17,7 +17,8 @@ const types: Record<string, string> = {
 http.createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
   const file = path.normalize(path.join(root, p.endsWith('/') ? p + 'index.html' : p));
-  if (!file.startsWith(root)) return void res.writeHead(403).end();
+  // Check with a separator, so a neighboring folder like "site-old" doesn't count as inside site/
+  if (file !== root && !file.startsWith(root + path.sep)) return void res.writeHead(403).end();
   try {
     const body = await fsp.readFile(file);
     res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(body);
