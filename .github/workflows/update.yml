@@ -69,15 +69,6 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" site/index.html
 
-      # Stamps the commit ID on the style.css and app.js links (style.css?v=dev → style.css?v=1a2b3c4),
-      # so phones load the new files right after a deploy instead of a saved copy (GitHub Pages lets them keep files for 10 minutes).
-      - name: Stamp asset version
-        if: steps.gate.outputs.run == 'true'
-        run: |
-          V="${GITHUB_SHA::7}"
-          sed -i "s/?v=dev\"/?v=$V\"/g" site/index.html
-          grep -c "?v=$V\"" site/index.html
-
       - uses: actions/configure-pages@v5
         if: steps.gate.outputs.run == 'true'
 
