@@ -23,10 +23,14 @@
   </header>
 
   <div class="controls">
-    <label class="check" for="check-time">
-      <span>שעת יציאה:</span>
-      <input id="check-time" type="time" step="60">
-    </label>
+    <!-- Two lists (hours 00–23, minutes 00–59) instead of <input type="time">: a native time field shows AM/PM
+         by the phone's settings, and a page can't force 24-hour. The options are filled by app.js. -->
+    <div class="check">
+      <span id="check-label">שעת יציאה:</span>
+      <div class="time-pick" dir="ltr" role="group" aria-labelledby="check-label">
+        <select id="check-h" aria-label="שעה"></select><span class="colon" aria-hidden="true">:</span><select id="check-m" aria-label="דקות"></select>
+      </div>
+    </div>
     <button id="now-btn" class="now-btn" type="button">עכשיו</button>
   </div>
 

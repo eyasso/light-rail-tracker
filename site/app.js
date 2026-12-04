@@ -71,6 +71,19 @@ for (const section of document.querySelectorAll('.col')) {
   }, { passive: true });
 }
 
+// ---------- Check-time pickers: hours 00–23 and minutes 00–59 (always 24-hour) ----------
+const checkH = $('#check-h');
+const checkM = $('#check-m');
+const pad2 = (n) => String(n).padStart(2, '0');
+for (let h = 0; h < 24; h++) checkH.add(new Option(pad2(h), pad2(h)));
+for (let m = 0; m < 60; m++) checkM.add(new Option(pad2(m), pad2(m)));
+/** Shows a time ("HH:MM") in the two lists. */
+function setPicker(hhmm) {
+  const [h, m] = hhmm.split(':');
+  if (checkH.value !== h) checkH.value = h;
+  if (checkM.value !== m) checkM.value = m;
+}
+
 // ---------- Reference time: now, or the check time chosen today ----------
 function refTime() {
   const now = Date.now();
@@ -319,9 +332,7 @@ function tickClock() {
   $('#weekday').textContent = `יום ${WEEKDAYS[p.wd]}`;
   // The time field always shows the time the board is set to: the current time in "now" mode.
   // It isn't touched while the user is editing it, so typing isn't overwritten.
-  const input = $('#check-time');
-  const hhmm = fmtHM.format(ref);
-  if (input && document.activeElement !== input && input.value !== hhmm) input.value = hhmm;
+  if (document.activeElement !== checkH && document.activeElement !== checkM) setPicker(fmtHM.format(ref));
 }
 
 // ---------- Details / diagnostics ----------
@@ -366,21 +377,18 @@ $('#status-text').addEventListener('click', openDetails);
 $('#details-close').addEventListener('click', () => $('#details').close());
 $('#details').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
-const checkInput = $('#check-time');
-checkInput.addEventListener('change', () => {
-  const v = checkInput.value;
-  if (/^\d{2}:\d{2}$/.test(v)) {
-    const [h, m] = v.split(':').map(Number);
-    state.checkMinutes = h * 60 + m;
-  } else {
-    state.checkMinutes = null;
-  }
+// Choosing an hour or a minute sets the check time right away. It stays until "עכשיו" or until the app is closed.
+const onPick = () => {
+  state.checkMinutes = Number(checkH.value) * 60 + Number(checkM.value);
   tickClock();
   renderAll(true);
-});
+};
+checkH.addEventListener('change', onPick);
+checkM.addEventListener('change', onPick);
 $('#now-btn').addEventListener('click', () => {
-  checkInput.value = '';
   state.checkMinutes = null;
+  // A list that still has focus isn't updated by the clock, so take the focus off it first
+  if (document.activeElement === checkH || document.activeElement === checkM) document.activeElement.blur();
   tickClock();
   renderAll(true);
 });
@@ -393,7 +401,6 @@ document.addEventListener('visibilitychange', () => {
 // ?at=HH:MM in the address opens directly at a check time (handy for testing and sharing)
 const atParam = new URLSearchParams(location.search).get('at');
 if (atParam && /^\d{2}:\d{2}$/.test(atParam)) {
-  checkInput.value = atParam;
   const [h, m] = atParam.split(':').map(Number);
   state.checkMinutes = h * 60 + m;
 }
