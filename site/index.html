@@ -21,11 +21,12 @@
     <div class="now"><span id="weekday" class="weekday"></span><time id="clock" class="clock">--:--:--</time></div>
   </header>
 
-  <div id="status" class="status">
-    <button id="status-text" class="status-text" type="button">טוען לוח זמנים…</button>
-    <button id="refresh" class="refresh" type="button" aria-label="רענן עכשיו" title="רענן עכשיו">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 0 0 5.6 6.6L4 8m0-4v4h4M4 13a8 8 0 0 0 14.4 4.4L20 16m0 4v-4h-4"/></svg>
-    </button>
+  <div class="controls">
+    <label class="check" for="check-time">
+      <span>שעת יציאה:</span>
+      <input id="check-time" type="time" step="60">
+    </label>
+    <button id="now-btn" class="now-btn" type="button">עכשיו</button>
   </div>
 
   <main class="cols">
@@ -45,12 +46,11 @@
     </section>
   </main>
 
-  <footer class="bottom">
-    <label class="check" for="check-time">
-      <span>שעת יציאה:</span>
-      <input id="check-time" type="time" step="60">
-    </label>
-    <button id="now-btn" class="now-btn" type="button">עכשיו</button>
+  <footer id="status" class="status">
+    <button id="status-text" class="status-text" type="button">טוען לוח זמנים…</button>
+    <button id="refresh" class="refresh" type="button" aria-label="רענן עכשיו" title="רענן עכשיו">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 0 0 5.6 6.6L4 8m0-4v4h4M4 13a8 8 0 0 0 14.4 4.4L20 16m0 4v-4h-4"/></svg>
+    </button>
   </footer>
 
   <dialog id="details">
