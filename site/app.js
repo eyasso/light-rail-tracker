@@ -317,6 +317,11 @@ function tickClock() {
   const p = parts(ref);
   $('#clock').textContent = fmtHMS.format(ref);
   $('#weekday').textContent = `יום ${WEEKDAYS[p.wd]}`;
+  // The time field always shows the time the board is set to: the current time in "now" mode.
+  // It isn't touched while the user is editing it, so typing isn't overwritten.
+  const input = $('#check-time');
+  const hhmm = fmtHM.format(ref);
+  if (input && document.activeElement !== input && input.value !== hhmm) input.value = hhmm;
 }
 
 // ---------- Details / diagnostics ----------
