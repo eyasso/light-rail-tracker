@@ -16,7 +16,6 @@ const CACHE_KEY = 'lrt:departures:v1';
 const WINDOW_PAST_MS = 4 * 3600e3;      // how far back from the reference time to show
 const WINDOW_FUTURE_MS = 14 * 3600e3;   // how far ahead to show
 const USER_SCROLL_GRACE_MS = 20_000;    // after a manual scroll, don't jump back for 20 seconds
-const REFETCH_MS = 30 * 60_000;         // re-fetch the file every 30 minutes (it updates 3 times a day)
 const STALE_MS = 36 * 3600e3;           // a file older than this gets a warning
 const WEEKDAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
@@ -373,9 +372,7 @@ $('#now-btn').addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
-  if (Date.now() - state.fetchedAt > 5 * 60_000) load();
-  else renderAll(false);
+  if (document.visibilityState === 'visible') load();
 });
 
 // ---------- Start ----------
