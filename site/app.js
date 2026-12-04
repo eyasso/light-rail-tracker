@@ -157,7 +157,7 @@ function renderStatus() {
     box.classList.add('warn');
     text.textContent = `הלוח לא עודכן מאז ${genLabel}`;
   } else {
-    text.textContent = `לוח מתוכנן רשמי · משרד התחבורה · עודכן ${genLabel}`;
+    text.textContent = `עודכן ${genLabel}`;
   }
 }
 
