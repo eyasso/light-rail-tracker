@@ -63,6 +63,12 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: npm run build-data
 
+      # GitHub Pages lets browsers cache files for 10 minutes. Stamping the commit into the
+      # CSS/JS links makes a phone fetch the style and code that match the HTML it got.
+      - name: Version asset links
+        if: steps.gate.outputs.run == 'true'
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" site/index.html
+
       - uses: actions/configure-pages@v5
         if: steps.gate.outputs.run == 'true'
 
