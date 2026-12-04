@@ -16,6 +16,7 @@ const CACHE_KEY = 'lrt:departures:v1';
 const WINDOW_PAST_MS = 4 * 3600e3;      // how far back from the reference time to show
 const WINDOW_FUTURE_MS = 14 * 3600e3;   // how far ahead to show
 const USER_SCROLL_GRACE_MS = 20_000;    // after a manual scroll, don't jump back for 20 seconds
+const REFETCH_MS = 5 * 60_000;          // re-fetch the file every 5 minutes
 const STALE_MS = 36 * 3600e3;           // a file older than this gets a warning
 const WEEKDAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
@@ -282,7 +283,7 @@ function setScroll(col, top) {
  * Measured on the actual DOM after rendering (two frames), so heights and day dividers are taken into account.
  */
 function scrollToNext(col) {
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  const apply = () => {
     const rows = [...col.list.querySelectorAll('.row')];
     if (!rows.length) return setScroll(col, 0);
     const nextIdx = rows.findIndex((r) => r.classList.contains('next'));
@@ -292,8 +293,16 @@ function scrollToNext(col) {
     // If there's a day divider above the anchor, it sticks to the top of the list. Leave room for it so it doesn't cover the row.
     const dividers = [...col.list.querySelectorAll('.day-divider')].filter((el) => el.offsetTop <= anchor.offsetTop);
     if (dividers.length) top -= dividers[dividers.length - 1].offsetHeight;
+    // A phone ignores scrollTop while the list is still coasting after a swipe. Turning scrolling off for a moment stops the coasting.
+    col.list.style.overflowY = 'hidden';
     setScroll(col, top);
-  }));
+    col.list.style.overflowY = '';
+  };
+  // Right away (reading getBoundingClientRect forces layout, so the new rows are measured), then again after the
+  // next frame and after a short delay, in case fonts or the layout changed, or a phone was still coasting.
+  apply();
+  requestAnimationFrame(() => requestAnimationFrame(apply));
+  setTimeout(apply, 300);
 }
 
 function renderAll(forceScroll) {
