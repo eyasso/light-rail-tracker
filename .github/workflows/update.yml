@@ -1,1 +1,87 @@
 
+# Builds the departure board from the official MOT GTFS file and publishes it to GitHub Pages.
+#
+# Runs at 07:00, 12:00 and 16:30 Israel time. GitHub schedules only in UTC, so each time
+# appears twice (winter = UTC+2, summer = UTC+3), and the "gate" step lets only the run that
+# matches the current Israel time continue. Runs also on every push to main and manually (Run workflow).
+#
+# If the build fails (for example the MOT server is down, or a station name changed in the file),
+# nothing is published and the last good version stays on the site.
+
+name: Update timetable
+
+on:
+  schedule:
+    - cron: '0 5,10 * * *'   # winter: 07:00, 12:00 Israel time
+    - cron: '30 14 * * *'    # winter: 16:30
+    - cron: '0 4,9 * * *'    # summer: 07:00, 12:00
+    - cron: '30 13 * * *'    # summer: 16:30
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gate (winter/summer time)
+        id: gate
+        run: |
+          OFFSET=$(TZ=Asia/Jerusalem date +%z)
+          echo "Israel time: $(TZ=Asia/Jerusalem date '+%Y-%m-%d %H:%M %z'), event: ${{ github.event_name }}, cron: '${{ github.event.schedule }}'"
+          RUN=true
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            case "${{ github.event.schedule }}" in
+              "0 5,10 * * *"|"30 14 * * *") [ "$OFFSET" = "+0200" ] || RUN=false ;;
+              "0 4,9 * * *"|"30 13 * * *")  [ "$OFFSET" = "+0300" ] || RUN=false ;;
+            esac
+          fi
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "Continue: $RUN"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: 24
+
+      - name: Install
+        if: steps.gate.outputs.run == 'true'
+        run: npm ci
+
+      - name: Build data from official GTFS
+        if: steps.gate.outputs.run == 'true'
+        run: npm run build-data
+
+      - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.run == 'true'
+        with:
+          path: site
+
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
